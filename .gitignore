@@ -1,0 +1,6 @@
+# model weights go in the GitHub Release, not the repo
+*.pth
+__pycache__/
+.ipynb_checkpoints/
+uw_data/
+dlcv_3090/

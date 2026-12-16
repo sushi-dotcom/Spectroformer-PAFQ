@@ -1,0 +1,8 @@
+torch>=2.0
+torchvision
+pytorch-msssim
+pillow
+numpy
+opencv-python
+gdown
+typing_extensions

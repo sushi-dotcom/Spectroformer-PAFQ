@@ -1,0 +1,4 @@
+method,psnr_db,ssim,params_M,ms_per_img_T4,train_steps,effective_batch,seed
+released_checkpoint,27.1049,0.9436,2.4307,114.1,0,,
+baseline_finetuned,28.7499,0.954,2.4307,96.5,2000,4,0
+pafq_finetuned,28.8050,0.9542,2.4308,109.1,2000,4,0

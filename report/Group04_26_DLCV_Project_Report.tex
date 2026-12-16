@@ -1,0 +1,45 @@
+% ======================================================================
+%  DLCV Project Report (DA 6021, Jul-Nov 2026)
+%  Spectroformer (WACV 2024) + Phase-Aware Frequency Query (PAFQ)
+%  Only two placeholders remain, marked \TBD: team number and GitHub URL.
+% ======================================================================
+\documentclass[10pt]{article}
+\usepackage[a4paper,margin=1.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\usepackage[colorlinks=true,urlcolor=blue,linkcolor=black]{hyperref}
+\usepackage[compact]{titlesec}
+\titlespacing*{\section}{0pt}{4pt}{2pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{2pt}
+\newcommand{\TBD}{\textcolor{red}{\textbf{??}}}
+\pagestyle{empty}
+\begin{document}
+\begin{center}
+{\large\textbf{Phase-Aware Frequency Query for Spectroformer (WACV 2024)}}\\[2pt]
+Kshitij (230107041), Aditya Kumar Sharma (230107009), Ashutosh Yadav (230107108), Anurag Dawn (230104012)\\
+\textbf{Team} Group04 \textbar\ \textbf{GitHub:} \url{https://github.com/Ashu6919/Spectroformer-PAFQ}
+\end{center}
+
+\section{Summary of the Assigned Paper}
+Underwater photographs are degraded by wavelength-dependent absorption and back-scattered light, which tint scenes green--blue, wash out contrast and blur detail. The paper's motivation is that these effects are largely global, so a network reasoning only over local pixel neighbourhoods struggles to undo them. Its core idea is to view the image in two complementary ways: the Fourier domain cheaply summarises global colour and illumination, while the spatial domain preserves edges and texture, and letting each guide the other gives cleaner restorations. This dual-domain reasoning achieves state-of-the-art results on UIEB (24.96\,dB PSNR) and real-world benchmarks.
+
+\section{Proposed Novelty and Technical Contribution}
+Auditing the released code (\texttt{model\_without\_CA.py}, the file the public checkpoint was saved from) we found that the frequency query, the paper's central idea, is (i) built from $\mathrm{Re}\,\mathcal{F}\{x\}$ only, discarding the imaginary part, and (ii) never used: the stage-2 attention $A_f$ is computed but the output is $\mathrm{proj}(A_1V_f)$, so the frequency branch receives zero gradient. We propose a \textbf{Phase-Aware Frequency Query (PAFQ)}: the FDFP takes the full spectrum $X=\mathcal{F}\{x\}$, rescales it by a learned real, positive factor so that only the log-amplitude changes and the phase is kept exactly, $\tilde x=\mathcal{F}^{-1}\{X\,s\}$, $s=\big(e^{\ell+f_\theta(\ell)}-1\big)/|X|$, $\ell=\log(1+|X|)$, and the frequency attention is actually wired in through a per-head gate, $A=A_1+g\,(A_f-A_1)$. With $g{=}0$ and zero-initialised $f_\theta$, PAFQ equals the released network up to float32 round-off (max output difference $6{\times}10^{-7}$; the original frequency-query weights were confirmed to receive no gradient), so both variants are fine-tuned from the same checkpoint with an identical budget and any difference is due to the module.
+
+\section{Theoretical / Mathematical Justification}
+\textbf{Why the original query loses information.} For real $x$, $\mathrm{Re}\,\mathcal{F}\{x\}(\omega)=\mathcal{F}\{x_e\}(\omega)$ with $x_e(n)=\tfrac12[x(n)+x(-n)]$: the query only sees a mirror-symmetrised feature map, i.e.\ all phase (position/structure) information is lost.
+\textbf{Why only amplitude should be edited.} The underwater model $I_c=J_c t_c+A_c(1-t_c)$ with locally constant $t_c$ gives $\mathcal{F}\{I_c\}=t_c\,\mathcal{F}\{J_c\}+A_c(1-t_c)\,\delta(\omega)$, hence for $\omega\neq0$: $|\mathcal{F}\{I_c\}|=t_c|\mathcal{F}\{J_c\}|$ and $\angle\mathcal{F}\{I_c\}=\angle\mathcal{F}\{J_c\}$. Forward-scattering blur with a symmetric PSF has a real, positive OTF and likewise only rescales amplitude. So degradation is (approximately) multiplicative in amplitude and phase-preserving; a log-amplitude residual $f_\theta$ is exactly the right parametrisation ($\log|\mathcal{F}I|=\log t_c+\log|\mathcal{F}J|$), and keeping $\angle X$ gives the query a structure-faithful, colour-corrected view of the scene. Since $\ell$ is Hermitian-symmetric and $f_\theta$ is pointwise in $\omega$, $s$ is too, so $\tilde x$ is exactly real (verified to $10^{-15}$): nothing is discarded, unlike $\mathrm{Re}\,\mathcal{F}$.
+\textbf{Why the gate is safe.} For $g\in[0,1]$, $A$ is a convex combination of row-stochastic matrices, hence a valid attention map (learned $|g|\le0.011$, so $A$ stays essentially convex); $g$ lets each head learn how much the spectral query should steer channel attention, and its learned value is an interpretable diagnostic (learned mean $|g|=0.0046$). \textbf{Testable prediction.} If this reasoning holds, the network should rely on the phase-aware query most where features are most global (the deep bottleneck); Sec.~4 checks this against the learned gates. PAFQ adds only the 76 gate scalars (the two dead $1{\times}1$ convs per block are replaced by two live ones) and no extra FFTs.
+
+\section{Comparative Results and Empirical Evaluation}
+UIEB, fixed 800/90 split (seed 0), $256{\times}256$, both fine-tuned from the released checkpoint for 2000 steps (Adam, lr $3{\times}10^{-5}$, cosine, effective batch 4; PAFQ as $2{\times}2$ grad.\ accumulation, Charbonnier\,+\,0.2(1$-$SSIM)), seed 0, one T4.\\[-6pt]
+\begin{center}\small
+\begin{tabular}{lcccc}\toprule
+Method & PSNR$\uparrow$ & SSIM$\uparrow$ & Params (M) & ms/img\\\midrule
+Released checkpoint (no fine-tune) & 27.10 & 0.944 & 2.431 & 114.1\\
+Baseline, fine-tuned & 28.75 & 0.954 & 2.431 & 96.5\\
+\textbf{PAFQ (ours), fine-tuned} & \textbf{28.81} & \textbf{0.954} & 2.431 & 109.1\\\bottomrule
+\end{tabular}
+\end{center}
+\vspace{-4pt}
+\textbf{Interpretation.} PAFQ improves on the equally fine-tuned baseline by +0.06\,dB PSNR (SSIM +0.0002) at +76 parameters. The gain is small and from a single seed, so we read it as indicative rather than conclusive. The learned gates show the network does start to use the phase-aware query, most strongly in the 128-channel bottleneck (mean $|g|=0.0076$, the highest stage), in line with the prediction; however, the first full-resolution block is almost as high (0.0075) while other stages drop to 0.0014, so this evidence is suggestive rather than decisive. Gates are still far from saturation, suggesting a longer budget could exploit the branch further. \textbf{Trade-offs:} training memory rises (the frequency branch is now in the backward graph; batch $2{\times}2$ was needed on a 16\,GB T4). Inference time is 109 vs 96.5\,ms/img, but the identical released network measured 95.1 and 114.1\,ms in two sessions, so this is within timing noise. \textbf{Limitations:} short budget, one seed; the released checkpoint omits SSFB and its train/test split is unknown. Its 27.10\,dB on our split (vs.\ 24.96\,dB reported) indicates overlap, so absolute values are optimistic, but both variants share weights, data and schedule, so the comparison is fair.
+\end{document}
