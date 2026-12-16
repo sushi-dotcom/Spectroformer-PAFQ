@@ -56,4 +56,4 @@ PAFQ needs more training memory and time because its frequency branch is now par
 ## Files in this folder
 - `pretrained/results_baseline.txt`: released checkpoint evaluation.
 - `baseline/` and `pafq/`: `results_*.txt` (metrics), `train_log.txt` (loss every 50 steps), `images/` (enhanced test images).
-- Trained weights: GitHub Release `v1.0` (`baseline_final.pth`, `pafq_final.pth`).
+- Trained weights: `checkpoints/pafq_final.pth` and `checkpoints/baseline_final.pth`.

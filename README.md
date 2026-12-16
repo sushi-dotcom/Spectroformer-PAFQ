@@ -96,8 +96,8 @@ To check that PAFQ at initialisation equals the released model, run `--eval_only
 
 **Files**
 - `results/` contains `results_*.txt`, `train_log.txt` and the enhanced test images for each run.
-- Trained weights are attached to the GitHub Release `v1.0`: `baseline_final.pth` and `pafq_final.pth`.
-  Load with: `python pafq.py --variant pafq --ckpt pafq_final.pth --test_dir uw_data/test --eval_only`
+- Trained weights are in `checkpoints/`: `pafq_final.pth` (PAFQ) and `baseline_final.pth` (baseline).
+  Load with: `python pafq.py --variant pafq --ckpt checkpoints/pafq_final.pth --test_dir uw_data/test --eval_only`
 
 ## Report
 
