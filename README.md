@@ -79,7 +79,7 @@ python pafq.py --variant pafq     --ckpt runs/pafq/final.pth     --test_dir uw_d
 
 The script prints PSNR, SSIM, parameter count (M) and ms/img, and writes them to `runs/<variant>/results_<variant>.txt`.
 
-To check that PAFQ at initialisation equals the released model, run `--eval_only` with both variants on `checkpoints/best.pth`. The PSNR values are identical.
+To check that PAFQ at initialisation equals the released model, run `--eval_only` with both variants on `checkpoints/best.pth`. The PSNR values match (outputs differ only by float32 round-off, about 6e-7).
 
 ## 6. Checkpoints and results
 
